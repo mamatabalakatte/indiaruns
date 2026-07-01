@@ -1,0 +1,12 @@
+# Exclude large data files
+*.zip
+*.jsonl
+__MACOSX/
+[PUB] India_runs_data_and_ai_challenge/
+
+# Python caching
+__pycache__/
+*.pyc
+
+# Local CSV exports
+*.csv

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redrob Recruit AI - Luxurious Candidate discovery & Ranking Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="dark-theme">
+    <div class="glass-bg"></div>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="main-header">
+            <div class="logo-area">
+                <div class="glow-dot"></div>
+                <h1>REDROB <span class="gradient-text">RECRUIT AI</span></h1>
+                <span class="badge status-badge">Founding AI Engineer Pool</span>
+            </div>
+            <div class="header-actions">
+                <div class="stat-bubble">
+                    <span class="label">Candidate Pool:</span>
+                    <span class="value" id="hdr-total-candidates">Loading...</span>
+                </div>
+                <div class="stat-bubble">
+                    <span class="label">Honeypots Disqualified:</span>
+                    <span class="value alert-text" id="hdr-honeypots">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <div class="main-layout">
+            <!-- SIDEBAR - WEIGHT CONTROLLER -->
+            <aside class="sidebar glass-panel">
+                <h2 class="section-title"><i data-lucide="sliders"></i> Ranker Weights</h2>
+                <p class="description">Customize the algorithmic weighting for matching candidate profiles against the job description.</p>
+                
+                <div class="sliders-list">
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label for="w-role"><i data-lucide="briefcase"></i> Role Alignment</label>
+                            <span class="weight-val" id="val-role">30%</span>
+                        </div>
+                        <input type="range" id="w-role" min="0" max="100" value="30" class="premium-range">
+                    </div>
+                    
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label for="w-skills"><i data-lucide="code-2"></i> ML & NLP Skills</label>
+                            <span class="weight-val" id="val-skills">35%</span>
+                        </div>
+                        <input type="range" id="w-skills" min="0" max="100" value="35" class="premium-range">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label for="w-experience"><i data-lucide="clock"></i> YoE Sweet Spot</label>
+                            <span class="weight-val" id="val-experience">15%</span>
+                        </div>
+                        <input type="range" id="w-experience" min="0" max="100" value="15" class="premium-range">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label for="w-company-type"><i data-lucide="building"></i> Product vs Services</label>
+                            <span class="weight-val" id="val-company-type">10%</span>
+                        </div>
+                        <input type="range" id="w-company-type" min="0" max="100" value="10" class="premium-range">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label for="w-behavior"><i data-lucide="activity"></i> Redrob Active Signals</label>
+                            <span class="weight-val" id="val-behavior">10%</span>
+                        </div>
+                        <input type="range" id="w-behavior" min="0" max="100" value="10" class="premium-range">
+                    </div>
+                </div>
+
+                <div class="normalization-info">
+                    <div class="info-icon"><i data-lucide="info"></i></div>
+                    <span id="weight-total-msg">Weights sum to 100%. System automatically scales inputs dynamically.</span>
+                </div>
+
+                <button class="btn btn-primary btn-glow" id="btn-run-ranking">
+                    <i data-lucide="play"></i> Run Ranker Pipeline
+                </button>
+
+                <hr class="divider">
+
+                <h2 class="section-title"><i data-lucide="file-check"></i> Export & Validate</h2>
+                <div class="export-group">
+                    <label for="participant-id">Participant/Team ID</label>
+                    <input type="text" id="participant-id" placeholder="e.g. team_402" class="premium-input" value="team_redrob">
+                    
+                    <button class="btn btn-secondary" id="btn-export-csv">
+                        <i data-lucide="download"></i> Export Ranked CSV
+                    </button>
+                </div>
+
+                <div id="validation-box" class="validation-status hidden">
+                    <div class="status-header">
+                        <i id="validation-icon" data-lucide="check-circle"></i>
+                        <span id="validation-title">Format Validated!</span>
+                    </div>
+                    <p id="validation-msg">CSV fits the evaluation format parameters.</p>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT AREA -->
+            <main class="content-area">
+                <!-- TABS HEADER -->
+                <div class="tabs-header">
+                    <button class="tab-btn active" data-tab="tab-leaderboard">
+                        <i data-lucide="award"></i> Top 100 Leaderboard
+                    </button>
+                    <button class="tab-btn" data-tab="tab-explorer">
+                        <i data-lucide="users"></i> Candidate Explorer
+                    </button>
+                    <button class="tab-btn" data-tab="tab-analytics">
+                        <i data-lucide="pie-chart"></i> Visual Analytics
+                    </button>
+                </div>
+
+                <!-- TAB CONTENT: LEADERBOARD -->
+                <section class="tab-content active" id="tab-leaderboard">
+                    <div class="table-header-row">
+                        <h2>Top Matches for Founding AI Role</h2>
+                        <span class="sub-text" id="ranking-timestamp">Adjust weights and click run to sort the pool</span>
+                    </div>
+                    
+                    <div class="leaderboard-cards" id="leaderboard-list">
+                        <!-- Dynamic content -->
+                        <div class="empty-state">
+                            <i data-lucide="play-circle" class="large-icon"></i>
+                            <h3>No Active Rankings Found</h3>
+                            <p>Adjust weights in the sidebar and click "Run Ranker Pipeline" to discover top candidates.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB CONTENT: EXPLORER -->
+                <section class="tab-content" id="tab-explorer">
+                    <div class="filter-bar glass-panel">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="explorer-search" placeholder="Search by name, ID, title or skills...">
+                        </div>
+                        <div class="filter-group">
+                            <label for="explorer-honeypot">Filter Type:</label>
+                            <select id="explorer-honeypot" class="premium-select">
+                                <option value="all">All Candidates</option>
+                                <option value="clean">Verified Clean Profiles</option>
+                                <option value="honeypot">Flagged Trap Profiles</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-container glass-panel">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Candidate Name</th>
+                                    <th>Current Title / Headline</th>
+                                    <th>Location</th>
+                                    <th>Experience</th>
+                                    <th>Status / Flags</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="explorer-table-body">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="pagination-footer">
+                        <span class="pagination-info" id="pag-info">Showing 1-20 of 0</span>
+                        <div class="pagination-buttons">
+                            <button class="btn btn-icon" id="btn-prev-page"><i data-lucide="chevron-left"></i></button>
+                            <span class="current-page-num" id="current-page">1</span>
+                            <button class="btn btn-icon" id="btn-next-page"><i data-lucide="chevron-right"></i></button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB CONTENT: ANALYTICS -->
+                <section class="tab-content" id="tab-analytics">
+                    <div class="charts-grid">
+                        <div class="chart-card glass-panel">
+                            <h3>Experience Distribution</h3>
+                            <div class="chart-container">
+                                <canvas id="chart-experience"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-panel">
+                            <h3>Notice Period</h3>
+                            <div class="chart-container">
+                                <canvas id="chart-notice"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-panel">
+                            <h3>Preferred Work Modes</h3>
+                            <div class="chart-container">
+                                <canvas id="chart-modes"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card glass-panel">
+                            <h3>Profile Quality Metrics</h3>
+                            <div class="metrics-list">
+                                <div class="metric-row">
+                                    <span class="label">Total Candidate Pool Size</span>
+                                    <span class="value" id="stat-total">0</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span class="label">Honeypots Detected</span>
+                                    <span class="value alert-text" id="stat-honeypots">0</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span class="label">Honeypot Rate in Pool</span>
+                                    <span class="value warning-text" id="stat-hp-rate">0%</span>
+                                </div>
+                                <div class="metric-row">
+                                    <span class="label">Verified Clean Candidates</span>
+                                    <span class="value success-text" id="stat-clean">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- DETAILS MODAL -->
+    <div class="modal-overlay hidden" id="candidate-modal">
+        <div class="modal-card glass-panel">
+            <button class="modal-close" id="modal-close-btn"><i data-lucide="x"></i></button>
+            <div class="modal-header">
+                <div class="modal-badge-rank" id="modal-rank">#1</div>
+                <div>
+                    <h2 id="modal-name">Candidate Name</h2>
+                    <p class="modal-subtitle" id="modal-headline">Headline</p>
+                </div>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Tabs -->
+                <div class="modal-cols">
+                    <!-- Left: Profile and Experience -->
+                    <div class="modal-col-left">
+                        <div class="profile-block">
+                            <h3><i data-lucide="user"></i> Professional Summary</h3>
+                            <p id="modal-summary" class="summary-text">Summary...</p>
+                        </div>
+
+                        <div class="profile-block">
+                            <h3><i data-lucide="history"></i> Career History</h3>
+                            <div class="timeline" id="modal-timeline">
+                                <!-- Timeline entries -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Skills and Behavioral Signals -->
+                    <div class="modal-col-right">
+                        <div class="profile-block">
+                            <h3><i data-lucide="sparkles"></i> Matching Skills</h3>
+                            <div class="skills-cloud" id="modal-skills">
+                                <!-- Skills tags -->
+                            </div>
+                        </div>
+
+                        <div class="profile-block">
+                            <h3><i data-lucide="activity"></i> Redrob Platform Engagement</h3>
+                            <div class="signals-grid">
+                                <div class="signal-card">
+                                    <span class="label">Response Rate</span>
+                                    <span class="value" id="modal-sig-response">0%</span>
+                                </div>
+                                <div class="signal-card">
+                                    <span class="label">Notice Period</span>
+                                    <span class="value" id="modal-sig-notice">0 days</span>
+                                </div>
+                                <div class="signal-card">
+                                    <span class="label">Last Active</span>
+                                    <span class="value" id="modal-sig-active">Never</span>
+                                </div>
+                                <div class="signal-card">
+                                    <span class="label">GitHub Activity</span>
+                                    <span class="value" id="modal-sig-github">N/A</span>
+                                </div>
+                                <div class="signal-card">
+                                    <span class="label">Salary Expectation</span>
+                                    <span class="value" id="modal-sig-salary">N/A</span>
+                                </div>
+                                <div class="signal-card">
+                                    <span class="label">Preferred Mode</span>
+                                    <span class="value" id="modal-sig-workmode">N/A</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-block id-status-block" id="modal-flags-block">
+                            <h3><i data-lucide="shield-alert"></i> Verification Status</h3>
+                            <div class="flag-msg" id="modal-flag-msg">
+                                Verified Clean Profile
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
